@@ -8192,7 +8192,7 @@ sub _next_elevation_screen {
 #
 #   $ tools/heavens-above-mag --celestrak --update
 #
-# Last-Modified: Wed, 18 Nov 2026 13:34:50 GMT
+# Last-Modified: Sun, 22 Nov 2026 22:01:41 GMT
 
 %magnitude_table = (
   '694' =>   2.7, # ATLAS CENTAUR 2, from Heavens Above
@@ -8355,6 +8355,7 @@ sub _next_elevation_screen {
   '100240' =>   3.2, # SPACEMOBILE-013, from TRW estimate
   '100241' =>   3.2, # SPACEMOBILE-012, from TRW estimate
   '100242' =>   3.2, # SPACEMOBILE-011, from TRW estimate
+  '100657' => undef, # CZ-4B R/B has no recorded magnitude
 );
 
 # $$ END
