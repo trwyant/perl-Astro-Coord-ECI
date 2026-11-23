@@ -280,10 +280,12 @@ BEGIN {
 	BODY_TYPE_ROCKET_BODY
 	BODY_TYPE_PAYLOAD
     };
-    our @EXPORT_OK = @const;
+    my @tle_oid = qw{ __decode_tle_oid __encode_tle_oid };
+    our @EXPORT_OK = ( @const, @tle_oid );
     our %EXPORT_TAGS = (
 	all => \@EXPORT_OK,
-	constants => \@const
+	constants => \@const,
+	tle_oid	=> \@tle_oid,
     );
 }
 
@@ -1258,6 +1260,42 @@ both.
 
 =cut
 
+{
+    # In the Space Track Alpha 5 TLE OID encoding. the leftmost
+    # character is a digit or an upper case alpha, excluding 'I' and
+    # 'O'.
+    my $encode = [ split //, '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ' ];
+
+    my $decode = {};
+    {
+	my $value = 0;
+	$decode->{$_} = $value++ for @$encode;
+    }
+
+    # Maximum Space Track Alpha 5 OID, equivalent to 'Z9999';
+    use constant MAX_ALPHA5_TLE	=> 339999;
+    sub __encode_tle_oid {	## no critic (RequireArgUnpacking)
+	my ( $oid ) = $_[-1];
+	$oid > MAX_ALPHA5_TLE
+	    and Carp::croak(
+	    "OID $oid can not be encoded in Alpha 5 TLE format" );
+	my $numeric = $oid % 10000;
+	my $fifth = int( $oid / 10000 );
+	return sprintf '%s%04d', $encode->[$fifth], $numeric;
+    }
+
+    sub __decode_tle_oid {	## no critic (RequireArgUnpacking)
+	local $_ = my $oid = $_[-1];
+	s/ \A \s+ //smx;
+	m/ [^0-9] /smx
+	    or return 0 + $_;	# Numify
+	length == 5
+	    and defined( my $value = $decode->{ uc substr $_, 0, 1 } )
+	    or Carp::croak( "Invalid TLE OID '$oid'" );
+	return 0 + sprintf '%d%s', $value, substr $_, 1;
+    }
+}
+
 sub parse {
     my ($self, @args) = @_;
     my @rslt;
@@ -1320,10 +1358,11 @@ eod
 		$ele{$key} =~ s/ \s /0/smxg;
 	    }
 
-	    $ele{id} == $ele{id_2} or
+	    $ele{id} eq $ele{id_2} or
 		croak "Invalid data. Line 1 was for id $ele{id} but ",
 		    "line 2 was for $ele{id_2}";
 	    delete $ele{id_2};
+	    $ele{id} = __decode_tle_oid( $ele{id} );
 	}
 	foreach (qw{eccentricity}) {
 	    $ele{$_} = "0.$ele{$_}" + 0;
@@ -7379,7 +7418,10 @@ encoded with a four-digit year.
 		'firstderivative'
 	    ) * SGP_XMNPDA * SGP_XMNPDA / TWOPI;
 	},
-	NORAD_CAT_ID	=> 'id',
+	NORAD_CAT_ID	=> sub {
+	    my ( $self ) = @_;
+	    return __encode_tle_oid( $self->get( 'id' ) );
+	},
 	OBJECT_ID	=> sub {
 	    my ( $self ) = @_;
 	    my $year = $self->get( 'launch_year' );
@@ -7393,7 +7435,10 @@ encoded with a four-digit year.
 	    return sprintf '%04d-%03d%s', $year, $num, $part;
 	},
 	OBJECT_NAME	=> 'name',
-	OBJECT_NUMBER	=> 'id',
+	OBJECT_NUMBER	=> sub {
+	    my ( $self ) = @_;
+	    return __encode_tle_oid( $self->get( 'id' ) );
+	},
 	OBJECT_TYPE	=> sub {
 	    my ( $self ) = @_;
 	    return uc $self->body_type();
@@ -7835,7 +7880,7 @@ sub _looks_like_real {
 	my $self = shift;
 	my $output;
 
-	my $oid = $self->get('id');
+	my $oid = __encode_tle_oid( $self->get('id') );
 	my $name = $self->get( 'name' );
 	my @line0;
 
