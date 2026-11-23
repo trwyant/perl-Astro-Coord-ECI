@@ -40,9 +40,9 @@ foreach my $oid (
     uniqint( keys %visual, keys %canned)
 ) {
     if ( ! exists $canned{$oid} ) {
-	fail "OID $oid is only in canned magnitudes";
+	fail "OID $oid is only in current Celestrak 'visual' data set";
     } elsif ( ! exists $visual{$oid} ) {
-	fail "OID $oid is only in current Celestrak 'visual' data set}";
+	fail "OID $oid is only in canned magnitudes";
     } else {
 	my @rslt = heavens_above_mag::process_get( $oid );
 	my $want = format_mag( $rslt[0]{mag} );
