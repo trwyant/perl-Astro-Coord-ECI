@@ -49,7 +49,7 @@ package Astro::Coord::ECI::Sun;
 use strict;
 use warnings;
 
-our $VERSION = '0.135';
+our $VERSION = '0.135_01';
 
 use base qw{Astro::Coord::ECI};
 
