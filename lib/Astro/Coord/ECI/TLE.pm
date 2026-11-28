@@ -8237,7 +8237,7 @@ sub _next_elevation_screen {
 #
 #   $ tools/heavens-above-mag --celestrak --update
 #
-# Last-Modified: Sun, 22 Nov 2026 22:01:41 GMT
+# Last-Modified: Fri, 27 Nov 2026 11:12:03 GMT
 
 %magnitude_table = (
   '694' =>   2.7, # ATLAS CENTAUR 2, from Heavens Above
@@ -8381,7 +8381,6 @@ sub _next_elevation_screen {
   '48865' => undef, # COSMOS 2550 has no recorded magnitude
   '52794' => undef, # CZ-2C R/B has no recorded magnitude
   '53807' =>   3.5, # BLUEWALKER-3, from Heavens Above
-  '54039' => undef, # CZ-2C R/B has no recorded magnitude
   '54149' => undef, # GSLV R/B has no recorded magnitude
   '57800' => undef, # XRISM has no recorded magnitude
   '59588' =>   2.0, # ACS3, from Heavens Above
