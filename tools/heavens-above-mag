@@ -18,7 +18,7 @@ use LWP::UserAgent;
 use Pod::Usage;
 use YAML 1.25 qw{ Dump Load };
 
-our $VERSION = '0.135_01';
+our $VERSION = '0.136';
 
 use constant CACHE_DIR	=> 'meta/cache';
 
