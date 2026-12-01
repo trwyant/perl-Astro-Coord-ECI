@@ -7,6 +7,7 @@ use 5.010;
 use strict;
 use warnings;
 
+use Cache::Cache qw{ $EXPIRES_NEVER };
 use Cache::FileCache;
 use File::Basename qw{ dirname };
 use File::Temp 0.15;
@@ -16,6 +17,7 @@ use HTTP::Date qw{ time2str };
 use JSON;
 use LWP::UserAgent;
 use Pod::Usage;
+use Time::Piece;
 use YAML 1.25 qw{ Dump Load };
 
 our $VERSION = '0.136';
@@ -33,7 +35,10 @@ use constant MODIFY_DIR		=> dirname( MODIFY_FILE );
 use constant REF_HASH	=> ref {};
 
 use constant AST_URL	=> 'https://celestrak.org/NORAD/elements/gp.php?GROUP=ast&FORMAT=JSON';
+use constant HEAVENS_ABOVE_DOMAIN	=> 'www.heavens-above.com';
 use constant VISUAL_URL	=> 'https://celestrak.org/NORAD/elements/gp.php?GROUP=visual&FORMAT=JSON';
+
+use constant TIME_FMT	=> '%Y-%m-%d %H:%M:%S';
 
 my %opt = (
     age	=> 86_400,	# One day, in seconds
@@ -54,6 +59,20 @@ unless ( caller ) {	# We're a modulino.
 	clear	=> sub { $opt{_cache_action} = sub {
 		get_cache_object()->clear();
 	    } },
+	list	=> sub { $opt{_cache_action} = sub {
+		my $cache = get_cache_object();
+		foreach my $key ( sort( $cache->get_keys() ) ) {
+		    my $obj = $cache->get_object( $key )
+			or next;
+		    my $created = localtime( $obj->get_created_at()
+			)->strftime( TIME_FMT );
+		    my $expire = $obj->get_expires_at();
+		    $expire =~ m/ [^0-9.] /smx
+			or $expire = localtime( $expire )->strftime(
+			TIME_FMT );
+		    say "$key\t$created\t$expire";
+		}
+	    } },
 	purge	=> sub { $opt{_cache_action} = sub {
 		get_cache_object()->purge();
 	    } },
@@ -62,7 +81,7 @@ unless ( caller ) {	# We're a modulino.
 		foreach my $key ( $cache->get_keys() ) {
 		    my $obj = $cache->get_object( $key )
 			or next;
-		    $cache->set( $key, $obj->get_data() );
+		    set_cached( $key, $obj->get_data() );
 		}
 		return;
 	    } },
@@ -149,6 +168,33 @@ sub get_cache_object {
     return $cache;
 }
 
+sub get_cached {
+    my ( $url ) = @_;
+
+    state $cache = get_cache_object();
+
+    my $resp;
+    if ( $resp = $cache->get( $url ) ) {
+	# Heavens Above seems not to like mass queries, even spaced out,
+	# so I am assuming their magnitudes do not change often once
+	# set, setting their responses to never expire, and then
+	# randomly refreshing them a few at a time.
+	if ( is_heavens_above( $url ) && rand( 100 ) < 2 ) {
+	    my $r = get_from_net( $url );
+	    if ( $r->is_success() ) {
+		$resp = $r;
+		set_cached( $url, $resp );
+	    }
+	}
+    } else {
+	$resp = get_from_net( $url );
+	$resp->is_success()
+	    or die "Failed to fetch $url: ", $resp->status_line();
+	set_cached( $url, $resp );
+    }
+    return $resp;
+}
+
 sub get_config {
     state $config;
     $config
@@ -189,35 +235,6 @@ sub get_config {
     }
 }
 
-sub get_cached {
-    my ( $url ) = @_;
-
-    state $cache = get_cache_object();
-
-    my $resp;
-    unless ( $resp = $cache->get( $url ) ) {
-	delay();
-	state $ua = do {
-	    my @arg;
-	    defined $opt{user_agent}
-		and push @arg, agent => $opt{user_agent};
-	    LWP::UserAgent->new( @arg );
-	};
-	$resp = $ua->get( $url );
-	$resp->is_success()
-	    or die "Failed to fetch $url: ", $resp->status_line();
-	my ( $last_modified ) = $resp->header( 'Last-Modified' );
-	unless ( defined $last_modified ) {
-	    # The Celestrak API does not provide this, so we do the best
-	    # we can.
-	    $last_modified = time2str( time );
-	    $resp->header( 'Last-Modified' => $last_modified );
-	}
-	$cache->set( $url, $resp );
-    }
-    return $resp;
-}
-
 sub get_file {
     my ( $fn ) = @_;
     local $/ = undef;
@@ -226,6 +243,28 @@ sub get_file {
     my $content = <$fh>;
     close $fh;
     return $content;
+}
+
+sub get_from_net {
+    my ( $url ) = @_;
+    delay();
+    state $ua = do {
+	my @arg;
+	defined $opt{user_agent}
+	    and push @arg, agent => $opt{user_agent};
+	LWP::UserAgent->new( @arg );
+    };
+    my $resp = $ua->get( $url );
+    if ( $resp->is_success() ) {
+	my ( $last_modified ) = $resp->header( 'Last-Modified' );
+	unless ( defined $last_modified ) {
+	    # The Celestrak API does not provide this, so we do the best
+	    # we can.
+	    $last_modified = time2str( time );
+	    $resp->header( 'Last-Modified' => $last_modified );
+	}
+    }
+    return $resp;
 }
 
 sub get_html {
@@ -239,7 +278,13 @@ sub heavens_above_url {
     my ( $oid ) = @_;
     $oid =~ m/ \A [0-9]+ \z /smx
 	or die "OID '$oid' not numeric\n";
-    return sprintf 'https://www.heavens-above.com/SatInfo.aspx?satid=%05d', $oid;
+    return sprintf 'https://%s/SatInfo.aspx?satid=%05d',
+	HEAVENS_ABOVE_DOMAIN, $oid;
+}
+
+sub is_heavens_above {
+    my ( $url ) = @_;
+    return index( $url, "//@{[ HEAVENS_ABOVE_DOMAIN ]}/" ) >= 0
 }
 
 sub open_file_for_output {
@@ -419,6 +464,19 @@ sub process_perl {
     return;
 }
 
+sub set_cached {
+    my ( $url, $resp, @expires_in ) = @_;
+
+    state $cache = get_cache_object();
+
+    @expires_in > 1
+	and splice @expires_in, 1;
+    not @expires_in
+	and is_heavens_above( $url )
+	and push @expires_in, $EXPIRES_NEVER;
+    return $cache->set( $url, $resp, @expires_in );
+}
+
 1;
 
 __END__
@@ -460,8 +518,8 @@ This option causes the cache to be cleared before any magnitudes are
 retrieved. The script will exit afterwards unless either arguments or
 L<--celestrak|/--celestrak> were specified.
 
-If more than one of C<--clear>, L<--purge|/--purge>, or
-L<--touch|/--touch> is specified, the last-specified wins.
+If more than one of C<--clear>, L<--list|/--list>, L<--purge|/--purge>,
+or L<--touch|/--touch> is specified, the last-specified wins.
 
 =head2 --config
 
@@ -483,6 +541,14 @@ The default is C<--delay 5>.
 This option displays the documentation for this script. The script then
 exits.
 
+=head2 --list
+
+This option causes all keys in the cache to be listed in ASCIIbetical
+order, with their creation and expiration dates.
+
+If more than one of L<--clear|/--clear>, C<--list>, L<--purge|/--purge>,
+or L<--touch|/--touch> is specified, the last-specified wins.
+
 =head2 --open
 
 If this Boolean option is asserted, a web browser is spawned, displaying
@@ -495,8 +561,8 @@ This option causes the cache to be purged before any magnitudes are
 retrieved. The script will exit afterwards unless either arguments or
 L<--celestrak|/--celestrak> were specified.
 
-If more than one of L<--clear|/--clear>, C<--purge>, or
-L<--touch|/--touch> is specified, the last-specified wins.
+If more than one of L<--clear|/--clear>, L<--list|/--list>, C<--purge>,
+or L<--touch|/--touch> is specified, the last-specified wins.
 
 =head2 --touch
 
@@ -505,8 +571,9 @@ reset to the current time before any magnitudes are retrieved. The
 script will exit afterwards unless either arguments or
 L<--celestrak|/--celestrak> were specified.
 
-If more than one of L<--clear|/--clear>, L<--purge|/--purge>, or
-C<--touch> is specified, the last-specified wins.
+If more than one of L<--clear|/--clear>, L<--list|/--list>,
+L<--purge|/--purge>, or C<--touch> is specified, the last-specified
+wins.
 
 =head2 --update
 
@@ -555,6 +622,11 @@ All web I/O goes through a cache in top-level project directory
 F<cache/>. Data will come from the cache rather than the web if the file
 in the cache is newer than the value of the L<--age|/--age> option. The
 cache directory will be created if necessary.
+
+Because Heavens Above seems to execrate mass queries even if
+decently-spaced, the cache machinery treats such queries differently.
+Data from Heavens Above never expires, but is refreshed randomly at a
+fairly low probability, with only successful queries being cached.
 
 =head1 CONFIGURATION
 
