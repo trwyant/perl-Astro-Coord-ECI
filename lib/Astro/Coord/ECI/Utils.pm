@@ -396,7 +396,7 @@ The algorithm comes from Daniel W. E. Green's article "Magnitude
 Corrections for Atmospheric Extinction", which was published in
 the July 1992 issue of "International Comet Quarterly", and is
 available online at
-L<http://www.icq.eps.harvard.edu/ICQExtinct.html>. The text of
+L<https://www.icq.eps.harvard.edu/ICQExtinct.html>. The text of
 this article makes it clear that the actual value of the
 atmospheric extinction can vary greatly from the typical
 values given even in the absence of cloud cover.
