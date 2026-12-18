@@ -138,7 +138,7 @@ use strict;
 use warnings;
 
 our $VERSION = '0.136';
-our @ISA = qw{Exporter};
+use base qw{ Exporter };
 
 use Carp;
 ## use Config;

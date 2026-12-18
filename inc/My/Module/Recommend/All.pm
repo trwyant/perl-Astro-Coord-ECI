@@ -6,7 +6,7 @@ use strict;
 use warnings;
 
 use My::Module::Recommend::Any;
-our @ISA = qw{ My::Module::Recommend::Any };
+use base qw{ My::Module::Recommend::Any };
 
 use Carp;
 use Exporter qw{ import };
