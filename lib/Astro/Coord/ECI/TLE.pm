@@ -8237,7 +8237,7 @@ sub _next_elevation_screen {
 #
 #   $ tools/heavens-above-mag --celestrak --update
 #
-# Last-Modified: Fri, 27 Nov 2026 11:12:03 GMT
+# Last-Modified: Fri, 18 Dec 2026 12:50:53 GMT
 
 %magnitude_table = (
   '694' =>   2.7, # ATLAS CENTAUR 2, from Heavens Above
@@ -8356,7 +8356,6 @@ sub _next_elevation_screen {
   '28415' =>   4.2, # CZ-4B R/B, from Heavens Above
   '28480' =>   3.7, # CZ-2C R/B, from Heavens Above
   '28499' => undef, # ARIANE 5 R/B has no recorded magnitude
-  '28738' =>   4.7, # CZ-2D R/B, from Heavens Above
   '28931' =>   3.2, # ALOS (DAICHI), from Heavens Above
   '28932' =>   3.7, # H-2A R/B, from Heavens Above
   '29228' =>   3.7, # RESURS-DK 1, from Heavens Above
