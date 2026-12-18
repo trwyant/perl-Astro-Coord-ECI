@@ -282,7 +282,6 @@ our @CARP_NOT = qw{
     Astro::Coord::ECI::Utils
 };
 
-our @EXPORT;
 my @all_external = ( qw{
 	AU $DATETIMEFORMAT $JD_GREGORIAN JD_OF_EPOCH LIGHTYEAR PARSEC
 	PERL2000 PI PIOVER2
