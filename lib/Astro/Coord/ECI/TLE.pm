@@ -231,7 +231,7 @@ use warnings;
 
 our $VERSION = '0.136';
 
-use base qw{ Astro::Coord::ECI Exporter };
+use parent qw{ Astro::Coord::ECI Exporter };
 
 use Astro::Coord::ECI::Utils qw{ :params :ref :greg_time deg2rad distsq
     dynamical_delta embodies find_first_true fold_case

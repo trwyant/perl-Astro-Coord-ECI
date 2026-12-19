@@ -8,7 +8,7 @@ use warnings;
 use Astro::Coord::ECI::TLE;
 use Carp;
 
-use base qw{ Astro::Coord::ECI::TLE };
+use parent qw{ Astro::Coord::ECI::TLE };
 our $VERSION = '0.136';
 
 my $pkg = __PACKAGE__;

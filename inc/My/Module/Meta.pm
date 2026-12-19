@@ -157,9 +157,9 @@ sub requires {
 	'POSIX'		=> 0,
 	'Scalar::Util'	=> 1.22,	# For looks_like_number
 	'Time::Local'	=> 0,
-	base		=> 0,
 	constant	=> 0,
 	if		=> 0,
+	parent		=> 0,
 	strict		=> 0,
 	warnings	=> 0,
 	@extra,

@@ -52,7 +52,7 @@ use warnings;
 
 our $VERSION = '0.136';
 
-use base qw{Astro::Coord::ECI};
+use parent qw{Astro::Coord::ECI};
 
 use Astro::Coord::ECI::Utils qw{ @CARP_NOT :mainstream };
 use Carp;

@@ -5,7 +5,7 @@ use 5.006002;
 use strict;
 use warnings;
 
-use base qw{ Astro::Coord::ECI::Sun };
+use parent qw{ Astro::Coord::ECI::Sun };
 
 use Carp;
 

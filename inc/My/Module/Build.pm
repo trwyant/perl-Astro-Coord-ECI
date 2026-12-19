@@ -4,7 +4,7 @@ use strict;
 use warnings;
 
 use Module::Build;
-use base qw{ Module::Build };
+use parent qw{ Module::Build };
 
 use Carp;
 # use lib 'inc';	# Already done because this module is running.

@@ -138,7 +138,7 @@ use strict;
 use warnings;
 
 our $VERSION = '0.136';
-use base qw{ Exporter };
+use parent qw{ Exporter };
 
 use Carp;
 ## use Config;

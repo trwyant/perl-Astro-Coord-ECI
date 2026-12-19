@@ -4,7 +4,7 @@ use strict;
 use warnings;
 
 use Astro::Coord::ECI::TLE;
-use base qw{ Astro::Coord::ECI::TLE };
+use parent qw{ Astro::Coord::ECI::TLE };
 
 sub new {
     my ($class, @args) = @_;
